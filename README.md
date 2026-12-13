@@ -1,5 +1,8 @@
 # ⚡ Streaming Event Ingestion Engine — PostgreSQL + Parquet Analytics Pipeline
 
+[![CI](https://github.com/sohamdeokar101-coder/streaming-postgres-parquet/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamdeokar101-coder/streaming-postgres-parquet/actions/workflows/ci.yml) ![Python](https://img.shields.io/badge/python-3.10%2B-blue) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+
 A production-style **real-time streaming data engineering pipeline** built with **Python, PostgreSQL, Pandas, PyArrow, and Parquet** that simulates event ingestion, stores streaming micro-batches into PostgreSQL, archives historical data into partitioned Parquet files, and performs analytics across both storage layers.
 
 > A complete end-to-end mini streaming ingestion engine demonstrating real-time event generation, database ingestion, data lake archiving, partitioning, logging, analytics benchmarking, and automated testing.
@@ -482,3 +485,21 @@ M.Sc. Web & Data Science — University of Koblenz
 Data Engineering • Data Analytics • Machine Learning • Cloud • Process Mining
 
 > If you found this project useful, consider giving it a ⭐ on GitHub.
+
+---
+
+## 🧪 Development
+
+```bash
+cp .env.example .env   # then fill in your local settings (never commit .env)
+pip install ruff pytest
+ruff check .      # lint
+ruff format .     # auto-format
+pytest            # run the test suite
+```
+
+Every push and pull request runs the same checks in GitHub Actions (`.github/workflows/ci.yml`).
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).

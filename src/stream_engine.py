@@ -1,9 +1,12 @@
-import os
 import logging
-from typing import List, Dict, Any
+import os
+from typing import Any
+
 import pandas as pd
-from sqlalchemy import create_engine, text # type: ignore
 from dotenv import load_dotenv
+from sqlalchemy import text
+
+from src.db import get_db_engine
 
 load_dotenv()
 
@@ -13,18 +16,6 @@ logging.basicConfig(
     handlers=[logging.StreamHandler()],
 )
 logger = logging.getLogger(__name__)
-
-
-def get_db_engine():
-    """Creates SQLAlchemy database engine from environment variables."""
-    db_user = os.getenv("DB_USER", "postgres")
-    db_password = os.getenv("DB_PASSWORD", "postgres")
-    db_host = os.getenv("DB_HOST", "localhost")
-    db_port = os.getenv("DB_PORT", "5432")
-    db_name = os.getenv("DB_NAME", "streaming_events_db")
-
-    url = f"postgresql://{db_user}:{db_password}@{db_host}:{db_port}/{db_name}"
-    return create_engine(url)
 
 
 def initialize_event_tables():
@@ -49,7 +40,7 @@ def initialize_event_tables():
     logger.info("PostgreSQL database initialized with 'streaming_events' table and indexes.")
 
 
-def ingest_event_batch(batch: List[Dict[str, Any]]) -> bool:
+def ingest_event_batch(batch: list[dict[str, Any]]) -> bool:
     """Ingests a micro-batch of events into PostgreSQL."""
     if not batch:
         return False
@@ -59,11 +50,7 @@ def ingest_event_batch(batch: List[Dict[str, Any]]) -> bool:
 
     try:
         df.to_sql(
-            name="streaming_events",
-            con=engine,
-            if_exists="append",
-            index=False,
-            method="multi"
+            name="streaming_events", con=engine, if_exists="append", index=False, method="multi"
         )
         logger.info(f"Ingested micro-batch of {len(df)} events into PostgreSQL.")
         return True
@@ -76,7 +63,7 @@ def archive_events_to_parquet(output_dir: str = "data/parquet_archive") -> str:
     """Extracts events from PostgreSQL and writes partitioned Apache Parquet files."""
     engine = get_db_engine()
     query = "SELECT * FROM streaming_events"
-    
+
     df = pd.read_sql(query, con=engine)
     if df.empty:
         logger.warning("No data found in PostgreSQL to archive.")
@@ -95,7 +82,7 @@ def archive_events_to_parquet(output_dir: str = "data/parquet_archive") -> str:
         engine="pyarrow",
         compression="snappy",
         partition_cols=["year", "month", "event_type"],
-        index=False
+        index=False,
     )
     logger.info(f"Successfully archived {len(df)} rows into Parquet files at '{output_dir}'.")
     return output_dir
@@ -103,6 +90,7 @@ def archive_events_to_parquet(output_dir: str = "data/parquet_archive") -> str:
 
 if __name__ == "__main__":
     from generator import generate_single_event
+
     initialize_event_tables()
     sample_batch = [generate_single_event() for _ in range(10)]
     ingest_event_batch(sample_batch)

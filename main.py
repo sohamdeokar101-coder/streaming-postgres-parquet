@@ -1,13 +1,14 @@
 import logging
 import sys
 import time
+
+from src.analytics import run_parquet_analytics, run_postgres_analytics
 from src.generator import event_stream_generator
 from src.stream_engine import (
-    initialize_event_tables,
-    ingest_event_batch,
     archive_events_to_parquet,
+    ingest_event_batch,
+    initialize_event_tables,
 )
-from src.analytics import run_postgres_analytics, run_parquet_analytics
 
 # Configure logging to write to both stdout and logs/pipeline.log
 file_handler = logging.FileHandler("logs/pipeline.log", mode="a")
@@ -41,7 +42,9 @@ def run_streaming_pipeline(total_batches: int = 5, batch_size: int = 500):
 
     for batch_num in range(1, total_batches + 1):
         batch = next(generator)
-        logger.info(f"Stream Iteration {batch_num}/{total_batches}: Ingesting {len(batch)} events...")
+        logger.info(
+            f"Stream Iteration {batch_num}/{total_batches}: Ingesting {len(batch)} events..."
+        )
         ingest_event_batch(batch)
         total_events_ingested += len(batch)
         time.sleep(0.5)  # Simulate real-time streaming delay between micro-batches

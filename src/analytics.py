@@ -1,9 +1,11 @@
+import logging
 import os
 import time
-import logging
+
 import pandas as pd
-from sqlalchemy import create_engine, text # type: ignore
 from dotenv import load_dotenv
+
+from src.db import get_db_engine
 
 load_dotenv()
 
@@ -13,17 +15,6 @@ logging.basicConfig(
     handlers=[logging.StreamHandler()],
 )
 logger = logging.getLogger(__name__)
-
-
-def get_db_engine():
-    db_user = os.getenv("DB_USER", "postgres")
-    db_password = os.getenv("DB_PASSWORD", "postgres")
-    db_host = os.getenv("DB_HOST", "localhost")
-    db_port = os.getenv("DB_PORT", "5432")
-    db_name = os.getenv("DB_NAME", "streaming_events_db")
-
-    url = f"postgresql://{db_user}:{db_password}@{db_host}:{db_port}/{db_name}"
-    return create_engine(url)
 
 
 def run_postgres_analytics() -> pd.DataFrame:
@@ -40,7 +31,7 @@ def run_postgres_analytics() -> pd.DataFrame:
     GROUP BY event_type, device
     ORDER BY total_revenue DESC;
     """
-    
+
     start_time = time.time()
     df = pd.read_sql(query, con=engine)
     elapsed = round((time.time() - start_time) * 1000, 2)
@@ -56,7 +47,7 @@ def run_parquet_analytics(parquet_path: str = "data/parquet_archive") -> pd.Data
 
     start_time = time.time()
     df_parquet = pd.read_parquet(parquet_path, engine="pyarrow")
-    
+
     # Perform aggregation on Parquet dataset
     result = (
         df_parquet.groupby(["event_type", "device"])
@@ -68,7 +59,7 @@ def run_parquet_analytics(parquet_path: str = "data/parquet_archive") -> pd.Data
         .reset_index()
         .sort_values(by="total_revenue", ascending=False)
     )
-    
+
     elapsed = round((time.time() - start_time) * 1000, 2)
     logger.info(f"⚡ Parquet archive analytics completed in {elapsed} ms.")
     return result
